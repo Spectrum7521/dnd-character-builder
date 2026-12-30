@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riftbreakers 2e - Character Creator</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #aaaaaa;
+            --accent: #d84315;
+            --accent-hover: #fbe9e7;
+            --border: #333333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--container-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+        }
+        h1, h2, h3 { color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+        .step { display: none; }
+        .step.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], select {
+            width: 100%; padding: 10px; border-radius: 4px;
+            background: #2a2a2a; color: #fff; border: 1px solid var(--border);
+            box-sizing: border-box; margin-bottom: 10px;
+        }
+        .btn {
+            background-color: var(--accent); color: #fff;
+            border: none; padding: 10px 20px; font-size: 16px;
+            border-radius: 4px; cursor: pointer; transition: background 0.3s;
+            margin-top: 10px;
+        }
+        .btn:hover { background-color: var(--accent-hover); color: var(--accent); }
+        .btn:disabled { background-color: #555; cursor: not-allowed; color: #888; }
+        .flex-row { display: flex; gap: 20px; flex-wrap: wrap; }
+        .flex-col { flex: 1; min-width: 250px; }
+        .card { background: #252525; padding: 15px; border-radius: 4px; border: 1px solid var(--border); margin-bottom: 10px; }
+        .narrative { font-style: italic; color: var(--text-muted); border-left: 3px solid var(--accent); padding-left: 15px; margin-bottom: 20px; }
+        .ability-card { border: 1px solid var(--border); padding: 10px; margin-bottom: 10px; border-radius: 4px; background: #1a1a1d; }
+        .ability-card label { display: inline-block; margin-left: 10px; }
+        .ability-desc { font-size: 0.9em; color: var(--text-muted); margin-top: 5px; }
+        .tracker { position: sticky; top: 0; background: var(--container-bg); padding: 10px; border-bottom: 1px solid var(--border); z-index: 100; display: flex; justify-content: space-between;}
+        
+        /* Print Styles for a clean character sheet */
+        @media print {
+            body { background-color: white; color: black; padding: 0; }
+            .container { box-shadow: none; border: none; max-width: 100%; padding: 0; }
+            .tracker, .btn, .narrative { display: none !important; }
+            h1, h2, h3, h4 { color: black; border-bottom: 1px solid #ccc; }
+            .card { background: transparent; border: 1px solid #ccc; color: black; page-break-inside: avoid; }
+            .ability-card { background: transparent; border: 1px solid #ccc; }
+            .ability-desc { color: #333; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="tracker" class="tracker" style="display:none;">
+        <div><strong>Name:</strong> <span id="track-name"></span></div>
+        <div><strong>Health:</strong> <span id="track-health"></span></div>
+        <div><strong>Aether:</strong> 10</div>
+        <div><strong>Ability Pool:</strong> 20</div>
+        <div><strong>Luck:</strong> +0</div>
+    </div>
+
+    <div id="step-1" class="step active">
+        <h1>Step 1: Awakening in the Labyrinth</h1>
+        <div class="narrative">
+            As you open your eyes, the bright light of what appears to be twin suns high above you blinds you momentarily. You look around, and you find yourself in an unfamiliar place: a small room about five square meters wide, with clean, simple stone walls that stretch up to an open ceiling, revealing a clear, blue sky.
+            <br><br>
+            A single corridor seems to be the only exit out of this room, but before you leave, you notice a mirror hanging on one of the corners. As you approach it, you take a better look at yourself.
+        </div>
+        <div class="form-group">
+            <label>What is your name?</label>
+            <input type="text" id="char-name" placeholder="Enter your name...">
+        </div>
+        <div class="form-group">
+            <label>What is your appearance?</label>
+            <select id="char-appearance" onchange="window.toggleAppearance()">
+                <option value="Standard human appearance">Standard human appearance</option>
+                <option value="Unusual humanoid appearance">Unusual humanoid appearance</option>
+            </select>
+        </div>
+        <div id="unusual-appearance" style="display:none;" class="card">
+            <p>Your unusual traits have been rolled from the Labyrinth's design:</p>
+            <button class="btn" style="margin-bottom: 15px;" onclick="window.rollAppearance()">Re-roll Traits</button>
+            <div style="font-size: 0.95em;">
+                <p style="margin-top:0;"><strong>Head:</strong> <span id="disp-trait-head">-</span></p>
+                <p><strong>Body:</strong> <span id="disp-trait-body">-</span></p>
+                <p><strong>Color:</strong> <span id="disp-trait-color">-</span></p>
+            </div>
+        </div>
+        <button class="btn" onclick="window.nextStep(1)">Continue Down the Corridor</button>
+    </div>
+
+    <div id="step-2" class="step">
+        <h1>Step 2: Memories & Armaments</h1>
+        <div class="narrative">
+            You take a quick look at yourself and suddenly realize that you're completely naked. While feeling embarrassed and desperately taking a look around hoping to find some clothes, the ground trembles behind you. As you turn, you see a pillar surging from the earth, with a pedestal on top of it.
+        </div>
+        <div class="card flex-row">
+            <div class="flex-col">
+                <h3>Base Attributes</h3>
+                <ul>
+                    <li><strong>Ability Pool:</strong> 20</li>
+                    <li><strong>Aether:</strong> 10</li>
+                    <li><strong>Luck:</strong> +0</li>
+                    <li><strong>Health:</strong> <span id="health-val">Roll to determine</span></li>
+                </ul>
+                <button class="btn" id="btn-health" onclick="window.rollHealth()">Roll Health (2D6+15)</button>
+            </div>
+            <div class="flex-col">
+                <h3>Starting Gear</h3>
+                <p>You obtain a plain tunic (Heavy Clothing, no proficiency required).</p>
+                <p>You obtain 2x Potion of Minor Healing.</p>
+                <div class="form-group">
+                    <label>Choose your starting weapon:</label>
+                    <select id="char-weapon">
+                        <option value="Battleaxe">Battleaxe [Damage: 2D6] [Traits: Two-handed]</option>
+                        <option value="Claw">Claw [Damage: D6+2] [Traits: Fast, Agile]</option>
+                        <option value="Club">Club [Damage: D6+2] [Traits: None]</option>
+                        <option value="Crossbow">Crossbow [Damage: D6+2] [Traits: Two-handed]</option>
+                        <option value="Dagger">Dagger [Damage: D6+2] [Traits: Fast, Agile]</option>
+                        <option value="Flail">Flail [Damage: D6+2] [Traits: Difficult (50)]</option>
+                        <option value="Glaive">Glaive [Damage: 2D6] [Traits: Two-handed]</option>
+                        <option value="Greatclub">Greatclub [Damage: 2D6] [Traits: Two-Handed]</option>
+                        <option value="Greatsword">Greatsword [Damage: 2D6] [Traits: Two-handed]</option>
+                        <option value="Handaxe">Handaxe [Damage: D6+2] [Traits: None]</option>
+                        <option value="Javelin">Javelin [Damage: D6+2] [Traits: None]</option>
+                        <option value="Lance">Lance [Damage: 2D6] [Traits: Two-handed]</option>
+                        <option value="Longbow">Longbow [Damage: D6+2] [Traits: Two-handed]</option>
+                        <option value="Longsword" selected>Longsword [Damage: D6+2 / 2D6] [Traits: Versatile, Parry]</option>
+                        <option value="Mace">Mace [Damage: D6+2] [Traits: None]</option>
+                        <option value="Maul">Maul [Damage: 2D6] [Traits: Two-handed, Difficult (50)]</option>
+                        <option value="Morningstar">Morningstar [Damage: D6+2] [Traits: None]</option>
+                        <option value="Quarterstaff">Quarterstaff [Damage: 2D6] [Traits: Two-handed, Parry]</option>
+                        <option value="Saber">Saber [Damage: D6+2] [Traits: Parry, Agile]</option>
+                        <option value="Shortbow">Shortbow [Damage: D6+2] [Traits: Two-handed]</option>
+                        <option value="Shortsword">Shortsword [Damage: D6+2] [Traits: Parry, Agile]</option>
+                        <option value="Sling">Sling [Damage: D6+2] [Traits: Fast]</option>
+                        <option value="Spear">Spear [Damage: D6+2 / 2D6] [Traits: Versatile]</option>
+                        <option value="Throwing Knife">Throwing Knife [Damage: D6+2] [Traits: Fast]</option>
+                        <option value="Trident">Trident [Damage: D6+2] [Traits: Parry]</option>
+                        <option value="War Pick">War Pick [Damage: D6+2] [Traits: None]</option>
+                        <option value="Whip">Whip [Damage: D6+2] [Traits: Difficult (60), Fast]</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <button class="btn" onclick="window.nextStep(2)" id="btn-next-2" disabled>Proceed to the Next Room</button>
+    </div>
+
+    <div id="step-3" class="step">
+        <h1>Step 3: The Ghostly Instructor</h1>
+        <div class="narrative">
+            A humanoid figure materializes in front of you: it's a smiling human female, of indeterminate age... Slowly but surely, you enter some sort of trance, as you follow her strange and fluid combat style, something awakens within you, as a long-lost memory.
+        </div>
+        <div class="card">
+            <p>You remember your combat prowess. Choose two different weapon skills to increase:</p>
+            <div class="form-group">
+                <label>Increase a Weapon Skill by +60:</label>
+                <select id="w-skill-60" onchange="window.validateWeaponSkills()">
+                    <option value="">--Select--</option>
+                    <option value="Bladed Weapons">Bladed Weapons</option>
+                    <option value="Bludgeoning Weapons">Bludgeoning Weapons</option>
+                    <option value="Ranged Weapons">Ranged Weapons</option>
+                    <option value="Shafted Weapons">Shafted Weapons</option>
+                    <option value="Unarmed Combat">Unarmed Combat (Base: 10)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Increase a DIFFERENT Weapon Skill by +40:</label>
+                <select id="w-skill-40" onchange="window.validateWeaponSkills()">
+                    <option value="">--Select--</option>
+                    <option value="Bladed Weapons">Bladed Weapons</option>
+                    <option value="Bludgeoning Weapons">Bludgeoning Weapons</option>
+                    <option value="Ranged Weapons">Ranged Weapons</option>
+                    <option value="Shafted Weapons">Shafted Weapons</option>
+                    <option value="Unarmed Combat">Unarmed Combat (Base: 10)</option>
+                </select>
+            </div>
+            <p id="w-skill-err" style="color:red; display:none;">Please select two different skills.</p>
+        </div>
+        <button class="btn" onclick="window.nextStep(3)" id="btn-next-3" disabled>Enter the Library</button>
+    </div>
+
+    <div id="step-4" class="step">
+        <h1>Step 4: The Forgotten Library</h1>
+        <div class="narrative">
+            You find yourself in a larger room covered in bookshelves. The titles appear blurry, but as you pick a few and open them, taking a closer look, memories of your earthly talents flood back.
+        </div>
+
+        <div id="step-4-1" class="card">
+            <h3>Allocate +40 Increases</h3>
+            <p>Choose <strong>two</strong> different skills to increase by +40.</p>
+            <select id="nw-40-1" onchange="window.val41()"></select>
+            <select id="nw-40-2" onchange="window.val41()"></select>
+            <button class="btn" id="btn-4-1" disabled onclick="window.go42()">Next</button>
+        </div>
+
+        <div id="step-4-2" class="card" style="display:none;">
+            <h3>Allocate +30 Increases</h3>
+            <p>Choose <strong>three</strong> different skills to increase by +30.</p>
+            <select id="nw-30-1" onchange="window.val42()"></select>
+            <select id="nw-30-2" onchange="window.val42()"></select>
+            <select id="nw-30-3" onchange="window.val42()"></select>
+            <button class="btn" id="btn-4-2" disabled onclick="window.go43()">Next</button>
+        </div>
+
+        <div id="step-4-3" class="card" style="display:none;">
+            <h3>Allocate +15 Increases</h3>
+            <p>Choose <strong>four</strong> different skills to increase by +15.</p>
+            <select id="nw-15-1" onchange="window.val43()"></select>
+            <select id="nw-15-2" onchange="window.val43()"></select>
+            <select id="nw-15-3" onchange="window.val43()"></select>
+            <select id="nw-15-4" onchange="window.val43()"></select>
+            <button class="btn" id="btn-4-3" disabled onclick="window.go44()">Next</button>
+        </div>
+
+        <div id="step-4-4" class="card" style="display:none;">
+            <h3>Allocate +10 Increases</h3>
+            <p>Choose <strong>four</strong> different skills to increase by +10.</p>
+            <select id="nw-10-1" onchange="window.val44()"></select>
+            <select id="nw-10-2" onchange="window.val44()"></select>
+            <select id="nw-10-3" onchange="window.val44()"></select>
+            <select id="nw-10-4" onchange="window.val44()"></select>
+            <button class="btn" id="btn-4-4" disabled onclick="window.go45()">Next</button>
+        </div>
+
+        <div id="step-4-5" class="card" style="display:none;">
+            <h3>Proficiencies</h3>
+            <p>You also gain Proficiency with a weapon and an armor of your choice. (Shields and Helms do not require proficiency).</p>
+            <div class="form-group">
+                <label>Weapon Proficiency:</label>
+                <select id="prof-weapon" onchange="window.val45()">
+                    <option value="">--Select Weapon--</option>
+                    <option value="Battleaxe">Battleaxe [Damage: 2D6] [Traits: Two-handed]</option>
+                    <option value="Claw">Claw [Damage: D6+2] [Traits: Fast, Agile]</option>
+                    <option value="Club">Club [Damage: D6+2] [Traits: None]</option>
+                    <option value="Crossbow">Crossbow [Damage: D6+2] [Traits: Two-handed]</option>
+                    <option value="Dagger">Dagger [Damage: D6+2] [Traits: Fast, Agile]</option>
+                    <option value="Flail">Flail [Damage: D6+2] [Traits: Difficult (50)]</option>
+                    <option value="Glaive">Glaive [Damage: 2D6] [Traits: Two-handed]</option>
+                    <option value="Greatclub">Greatclub [Damage: 2D6] [Traits: Two-Handed]</option>
+                    <option value="Greatsword">Greatsword [Damage: 2D6] [Traits: Two-handed]</option>
+                    <option value="Handaxe">Handaxe [Damage: D6+2] [Traits: None]</option>
+                    <option value="Javelin">Javelin [Damage: D6+2] [Traits: None]</option>
+                    <option value="Lance">Lance [Damage: 2D6] [Traits: Two-handed]</option>
+                    <option value="Longbow">Longbow [Damage: D6+2] [Traits: Two-handed]</option>
+                    <option value="Longsword">Longsword [Damage: D6+2 / 2D6] [Traits: Versatile, Parry]</option>
+                    <option value="Mace">Mace [Damage: D6+2] [Traits: None]</option>
+                    <option value="Maul">Maul [Damage: 2D6] [Traits: Two-handed, Difficult (50)]</option>
+                    <option value="Morningstar">Morningstar [Damage: D6+2] [Traits: None]</option>
+                    <option value="Quarterstaff">Quarterstaff [Damage: 2D6] [Traits: Two-handed, Parry]</option>
+                    <option value="Saber">Saber [Damage: D6+2] [Traits: Parry, Agile]</option>
+                    <option value="Shortbow">Shortbow [Damage: D6+2] [Traits: Two-handed]</option>
+                    <option value="Shortsword">Shortsword [Damage: D6+2] [Traits: Parry, Agile]</option>
+                    <option value="Sling">Sling [Damage: D6+2] [Traits: Fast]</option>
+                    <option value="Spear">Spear [Damage: D6+2 / 2D6] [Traits: Versatile]</option>
+                    <option value="Throwing Knife">Throwing Knife [Damage: D6+2] [Traits: Fast]</option>
+                    <option value="Trident">Trident [Damage: D6+2] [Traits: Parry]</option>
+                    <option value="War Pick">War Pick [Damage: D6+2] [Traits: None]</option>
+                    <option value="Whip">Whip [Damage: D6+2] [Traits: Difficult (60), Fast]</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Armor Proficiency:</label>
+                <select id="prof-armor" onchange="window.val45()">
+                    <option value="">--Select Armor--</option>
+                    <option value="Heavy Clothing">Heavy Clothing [Protection: D3] [Traits: None]</option>
+                    <option value="Soft Leather">Soft Leather [Protection: D4] [Traits: None]</option>
+                    <option value="Hard Leather">Hard Leather [Protection: D4+1] [Traits: None]</option>
+                    <option value="Leather & Scales">Leather & Scales [Protection: D6] [Traits: None]</option>
+                    <option value="Mail">Mail [Protection: D6+1] [Traits: -10 Stealth]</option>
+                    <option value="Half Plate">Half Plate [Protection: D8] [Traits: -20 Stealth]</option>
+                    <option value="Full Plate">Full Plate [Protection: D8+1] [Traits: -20 Stealth, -10 Agility]</option>
+                </select>
+            </div>
+            <button class="btn" id="btn-next-4" disabled onclick="window.nextStep(4)">Advance to the Chamber of Hearts</button>
+        </div>
+    </div>
+
+    <div id="step-5" class="step">
+        <h1>Step 5: The Pillars of Power</h1>
+        <div class="narrative">
+            Four small pillars slowly rise from the floor, and on top of each one of them rests a single triangular prism the size of an apple... Each prism has a different color. You know what they are: Crystallized Hearts.
+        </div>
+        <div class="card">
+            <p>Choose exactly <strong>TWO</strong> Crystallized Hearts from the following options:</p>
+            <div id="hearts-container">
+                </div>
+        </div>
+        <button class="btn" onclick="window.nextStep(5)" id="btn-next-5" disabled>Absorb the Hearts</button>
+    </div>
+
+    <div id="step-6" class="step">
+        <h1>Step 6: Heart Essences</h1>
+        <div class="narrative">
+            A new pillar appears in front of you, this one with a small black box atop it. Within the box sit six blue spheres: Heart Essences. You obtain 6x Heart Essences. Spend these to unlock Heart Abilities from the two Hearts you chose.
+        </div>
+        <div class="card">
+            <p>Select exactly <strong>SIX</strong> Abilities from your chosen Hearts.</p>
+            <div id="abilities-container">
+                </div>
+            <p id="ab-counts" style="font-weight: bold; color: var(--accent);">Abilities selected: 0 / 6</p>
+        </div>
+        <button class="btn" onclick="window.nextStep(6)" id="btn-next-6" disabled>Step into the Courtyard</button>
+    </div>
+
+    <div id="step-7" class="step">
+        <h1>Step 7: The Journey Ahead</h1>
+        <div class="narrative">
+            The enormous arch marking the threshold towers above you, and beyond you can see what appears to be a large courtyard. It is time to pick an Achievement Path.
+        </div>
+        <div class="card">
+            <div class="form-group">
+                <label>Choose your Path:</label>
+                <select id="char-path">
+                    <option value="Path of Slaughter">Path of Slaughter - Focuses on combat, killing, and dominating the battlefield.</option>
+                    <option value="Path of Shadows">Path of Shadows - Focuses on stealth, manipulation, and critical strikes.</option>
+                    <option value="Path of the Arcane">Path of the Arcane - Focuses on spellcasting, elements, and magical mastery.</option>
+                    <option value="Path of the Explorer">Path of the Explorer - Focuses on traversing Kaethor, surviving hazards, and looting.</option>
+                    <option value="Path of the Diplomat">Path of the Diplomat - Focuses on negotiation, peacemaking, and amassing wealth.</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn" onclick="window.nextStep(7)">Complete Character</button>
+    </div>
+
+    <div id="step-8" class="step">
+        <h1>Character Sheet</h1>
+        <div class="narrative">
+            You are ready to face the Rifts. Here is your character!
+        </div>
+        <div id="final-sheet"></div>
+        <button class="btn" style="margin-top:20px;" onclick="window.print()">Print Character Sheet</button>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    
+    // The comprehensive list of all skills and their starting bases
+    const baseSkills = {
+        "Agility": 10, "Alchemy": 0, "Animal Handling": 0, "Armorsmithing": 0,
+        "Athletics": 10, "Bladed Weapons": 0, "Bludgeoning Weapons": 0, "Cooking": 0,
+        "Command": 0, "Endurance": 10, "Gathering": 0, "Insight": 0, "Jewelcrafting": 0,
+        "Literacy": 0, "Lockpicking": 0, "Manipulation": 0, "Medicine": 0, "Nature": 0,
+        "Perception": 20, "Performance": 0, "Ranged Weapons": 0, "Reason": 10,
+        "Sailing": 0, "Shafted Weapons": 0, "Sleight of Hand": 0, "Stealth": 0,
+        "Survival": 0, "Tenacity": 10, "Unarmed Combat": 10, "Weaponsmithing": 0
+    };
+
+    // The list available for the Non-Weapon selection dropdowns
+    const nonWeaponSkillsList = [
+        "Agility", "Alchemy", "Animal Handling", "Armorsmithing", "Athletics", 
+        "Cooking", "Command", "Endurance", "Gathering", "Insight", "Jewelcrafting", 
+        "Literacy", "Lockpicking", "Manipulation", "Medicine", "Nature", "Perception", 
+        "Performance", "Reason", "Sailing", "Sleight of Hand", "Stealth", "Survival", 
+        "Tenacity", "Weaponsmithing"
+    ];
+
+    const weaponStats = {
+        "Battleaxe": { traits: "Two-handed", damage: "2D6" },
+        "Claw": { traits: "Fast, Agile", damage: "D6+2" },
+        "Club": { traits: "None", damage: "D6+2" },
+        "Crossbow": { traits: "Two-handed", damage: "D6+2" },
+        "Dagger": { traits: "Fast, Agile", damage: "D6+2" },
+        "Flail": { traits: "Difficult (50)", damage: "D6+2" },
+        "Glaive": { traits: "Two-handed", damage: "2D6" },
+        "Greatclub": { traits: "Two-Handed", damage: "2D6" },
+        "Greatsword": { traits: "Two-handed", damage: "2D6" },
+        "Handaxe": { traits: "None", damage: "D6+2" },
+        "Javelin": { traits: "None", damage: "D6+2" },
+        "Lance": { traits: "Two-handed", damage: "2D6" },
+        "Longbow": { traits: "Two-handed", damage: "D6+2" },
+        "Longsword": { traits: "Versatile, Parry", damage: "D6+2 / 2D6" },
+        "Mace": { traits: "None", damage: "D6+2" },
+        "Maul": { traits: "Two-handed, Difficult (50)", damage: "2D6" },
+        "Morningstar": { traits: "None", damage: "D6+2" },
+        "Quarterstaff": { traits: "Two-handed, Parry", damage: "2D6" },
+        "Saber": { traits: "Parry, Agile", damage: "D6+2" },
+        "Shortbow": { traits: "Two-handed", damage: "D6+2" },
+        "Shortsword": { traits: "Parry, Agile", damage: "D6+2" },
+        "Sling": { traits: "Fast", damage: "D6+2" },
+        "Spear": { traits: "Versatile", damage: "D6+2 / 2D6" },
+        "Throwing Knife": { traits: "Fast", damage: "D6+2" },
+        "Trident": { traits: "Parry", damage: "D6+2" },
+        "War Pick": { traits: "None", damage: "D6+2" },
+        "Whip": { traits: "Difficult (60), Fast", damage: "D6+2" }
+    };
+    
+    const armorStats = {
+        "Heavy Clothing": { protection: "D3", traits: "None" },
+        "Soft Leather": { protection: "D4", traits: "None" },
+        "Hard Leather": { protection: "D4+1", traits: "None" },
+        "Leather & Scales": { protection: "D6", traits: "None" },
+        "Mail": { protection: "D6+1", traits: "-10 Stealth" },
+        "Half Plate": { protection: "D8", traits: "-20 Stealth" },
+        "Full Plate": { protection: "D8+1", traits: "-20 Stealth, -10 Agility" }
+    };
+    
+    const traitHeadOptions = [
+        "Horns: You have a pair of horns (or more) protruding from your head. The horns can be curved, spiral, jagged, or smooth, and may be adorned with carvings or jewelry.",
+        "Multiple Eyes: You have more than two eyes, arranged symmetrically or asymmetrically. The extra eyes may have different colors.",
+        "Antennae: Two or more antennae sprout from your head.",
+        "Hairless with Ridges: Your head is completely hairless, with intricate ridges or grooves forming patterns across your scalp.",
+        "Glowing Eyes: Your eyes glow faintly in the dark, with colors ranging from eerie white to deep crimson or electric blue.",
+        "Beak or Snout: Instead of a human-like mouth, you have a beak, snout, or other animalistic facial structure.",
+        "Living Hair: Your hair is alive, moving on its own as if it has a mind of its own. It may react to emotions or environmental stimuli.",
+        "Gills or Fins: You have gills along your neck or fins protruding from your head, suggesting an aquatic origin.",
+        "Metallic Features: Parts of your head (e.g., forehead, cheeks, or jaw) are made of a metallic substance, giving you a cybernetic or robotic appearance.",
+        "Pointy Ears: Your ears are abnormally pointy, at least for human standards."
+    ];
+    
+    const traitBodyOptions = [
+        "Scales: Your skin is covered in fine, iridescent scales that shimmer in the light. The scales can be any color, from metallic gold to deep ocean blue.",
+        "Bioluminescent Markings: Your body is adorned with glowing patterns that pulse softly in the dark. These markings can change color based on your mood or environment.",
+        "Feathers: Instead of hair, you have patches of feathers growing along your arms, shoulders, and back. The feathers can be vibrant or muted.",
+        "Exoskeletal Plates: Hard, chitinous plates cover parts of your body, such as the chest, shoulders, or forearms.",
+        "Translucent Skin: Your skin is semi-transparent, revealing faint outlines of your veins, muscles, or even bones beneath.",
+        "Thorns: You have thorns growing out of certain parts of your body, with your skin having a plant-like quality to it.",
+        "Crystalline Growths: Your body has crystalline formations protruding from your skin, such as on the elbows, knees, or spine. These crystals may glow or hum faintly.",
+        "Fur Patches: Your body is partially covered in soft fur, often in patterns like stripes, spots, or gradients. The fur can be thick or fine.",
+        "Elongated Limbs: Your arms and legs are unusually long and slender, giving you a graceful, almost alien appearance.",
+        "Stone-like Skin: Your skin has a rough, stone-like texture, with cracks and fissures that glow faintly with inner warmth."
+    ];
+    
+    const traitColorOptions = [
+        "Golden", "Grey", "Green", "Purple", "Blue", 
+        "Orange", "Red", "Yellow", "Silver", "White"
+    ];
+
+    let usedNWSkills = [];
+
+    // Verbatim descriptions from the rulebook pages 16-48
+    const heartsData = {
+        "Arcane": {
+            description: "Masters of raw, unfiltered magical energy, wielding the power of aether to manipulate the world with devastating precision and versatility.",
+            abilities: [
+                {name: "Arcane Blast (Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action / Defense: Agility. Deals D8+2 Arcane damage to a single target. You fire a bolt of pure aether, shimmering with power."},
+                {name: "Arcane Empowerment (Prime Combat)", desc: "Cost: 3 / Self / Standard Action. For the remainder of combat, all damage you deal is considered Arcane, regardless of its source, and it's increased by 1. A kaleidoscope of lights shine within you for the briefest of moments."},
+                {name: "Corrosive Missile (Prime Combat)", desc: "Cost: 4 / Range: 0-3 / Standard Action / Defense: Agility. Deals D10 Acid damage immediately, and an additional 2 Acid damage/round. A successful Endurance check negates the ongoing damage. Reduce the target's Protection by -1. You fire an arrow of corrosive energy that eats away at your target's armor and flesh."},
+                {name: "Force Ball (Prime Combat)", desc: "Cost: 6 / Range: 0-1 / Standard Action / Defense: Agility. The primary target suffers 2D8+2 Arcane damage. All other targets within range suffer D8 Arcane damage. A sphere of pure arcane energy erupts among your targets."},
+                {name: "Interference (Prime Combat)", desc: "Cost: 2 / Range: 0-3 / Standard Action / Defense: Tenacity. The target is Cursed, causing them to act with -20 for D4 rounds. A whirlwind of arcane energy surrounds your target, impeding their actions."},
+                {name: "Power Burst (Combat)", desc: "Cost: 5 / Range: 0 / Standard Action / Defense: Agility. All targets within range suffer D6+2 Arcane damage. A sudden wave of arcane energy emerges from you."},
+                {name: "Shield (Prime Combat)", desc: "Cost: 5 / Self / Standard Action. You gain a +10 parrying shield until the end of combat. This cannot be used in combination with an actual shield. A shimmering, almost invisible barrier of arcane force manifests in front of you."},
+                {name: "Slumber (Prime Combat)", desc: "Cost: 4 / Range: 0 / Standard Action / Defense: Tenacity (Demanding). All targets within range fall sound Asleep. This is a natural sleep though, so loud noises, or being attacked or moved violently will wake them up. You use your arcane power to induce extreme fatigue on all your targets."},
+                {name: "Telekinetic Push (Prime Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action / Defense: Tenacity. Shoves a target in any direction, dealing 2D10 Force damage. The target is Prone. You violently channel arcane energy towards your target, forcibly pushing them and knocking them down."},
+                {name: "Create Light (Non-combat)", desc: "Range: 2 m. Summons a floating orb of light that illuminates an area of 10 m. And follows the Arcanist around. Only one orb of light can be summoned at a time. The orb lasts until dismissed. A firm, single clap produces a shiny orb of light that follows you."},
+                {name: "Feather's Fall (Non-combat)", desc: "Range: 2 m. Slows the target's fall to that of a flowing feather, landing harmlessly regardless of the height or how long it takes to do so. With a wave of your hand, your target's weight is reduced to that of a feather for a few moments."},
+                {name: "Levitate (Non-combat)", desc: "Self. Allows you to float vertically at walking speed, up to any height. Concentration must be maintained, so no other complex actions are allowed. You create a cloud of arcane energies below you, pushing you upwards at a steady speed."},
+                {name: "Portal (Non-combat)", desc: "Range: 100 km. Creates linked teleportation portals that remain open for 1 min. The destination portal can be set to appear on a place the caster is familiar with, or within their line of sight. Portal can only be used once each 24 hours. A two-dimensional disk of shimmering energies appears in front of you, showing the chosen destination point."},
+                {name: "Summon Astral Companion (Non-combat)", desc: "Cost: Requires spending 100A. Summons a being from the astral, which takes on similar physical traits to yours, only made of pure aether. The companion acts independently of you but obeys all commands, which can be imparted telepathically. In combat, the companion is considered as an extra character, rolling for initiative and all. If reduced to 0 Health, the companion returns to the astral and must be summoned again. You can \"absorb\" the companion back into your aura (or release it) at will, but only out of combat. Summoning can only be done out of combat as well, and you can only have a single Astral Companion bound to you. See Astral Companion (page 225)."},
+                {name: "Telekinesis (Non-combat)", desc: "Range: 10 m / Standard Action. An object weighing 5 kg or less can be picked up, moved, or otherwise handled and transported up to 10 m. A spectral, barely visible hand materializes, allowing you to control it as if it were your own."}
+            ]
+        },
+        "Might": {
+            description: "A powerhouse of raw strength and relentless aggression, embodying the essence of a warrior who thrives in the chaos of melee combat.",
+            abilities: [
+                {name: "Battlefield Presence (Prime Combat)", desc: "Cost: 10 / Range: 0 / Standard Action. At the start of your turn, you deal 1 Psychic damage to all opponents within range. Your opponents' Combat Skill is reduced by -10. These effects last until the end of combat. Your eyes shine with absolute resolution and determination, as you examine your opponents' tactics and instinctively adjust to them."},
+                {name: "Break Defense (Prime Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If hit, the target takes damage as usual and loses all Parry for the next D4 rounds. You strike with fury, overwhelming and staggering your opponent."},
+                {name: "Clear the Battlefield (Prime Combat)", desc: "Cost: 6 / Range: 0 / Standard Action. You perform free Weapon Strikes with a melee weapon against all opponents in range, dealing your weapon's damage and knocking them Prone and leaving them Stunned (1). A whirlwind of kinetic energy surrounds you, slashing all enemies around you and violently pushing them back."},
+                {name: "Cleave (Combat)", desc: "Cost: 5 / Range: 0 / Standard Action / Defense: Agility. You make an attack (no combat check required) that deals your weapon's damage to up to 2 targets within range. You swing your weapon in a wide arc, striking your foes."},
+                {name: "Desperate Attack (Combat)", desc: "Cost: 3 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon, dealing double damage if scoring a hit but rendering you unable to Parry or make Agility checks until your next turn. You let out a scream full of rage, jumping into the fray without any care for your life."},
+                {name: "Dominate (Prime Combat)", desc: "Cost: 2 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If it lands, you deal your usual damage and until the end of your next turn the only attacks the target can make are basic attacks. Your mastery and superb technique overwhelm your target, forcing them to simplify their strategy."},
+                {name: "Ironstorm (Prime Combat)", desc: "Cost: 5 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon against a target. If it hits, perform a second free Weapon Strike with -20 to your skill. If it hits, perform a third one with -40. Continue attacking, reducing each consecutive attack by a cumulative -20, until you fail. You become a whirlwind of steel, striking at your foes with incredible speed and technique."},
+                {name: "Leap (Prime Combat)", desc: "Cost: 2 / Range: 0 / Standard Action. You leap, automatically disengaging from combat. You can choose to land on top of another character, who must pass an Endurance check or suffer 2D6 Bludgeoning damage. You concentrate all your strength on your legs, jumping away with unmatchable speed and precision."},
+                {name: "Penetrating Strike (Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. It ignores D4 Protection. Kinetic energy gathers on your weapon, breaching through the enemy's defenses."},
+                {name: "Precision Strike (Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. Target cannot defend against the attack in any way, but the attack deals half damage. You concentrate your attacks on one of the target's weak spots, performing a sure strike."},
+                {name: "Rebound (Prime Combat)", desc: "Cost: 6 / Self / Standard Action. This Power may only be activated at 50% or less Health. At the start of your turn, you regenerate 1 Health until you are at full health again. This effect ends once combat is over. You tense your body, as you feel the power within you slowly healing your wounds."},
+                {name: "Two-Handed Weapon Master (Prime Combat)", desc: "Cost: 5 / Self / Standard Action. For the remainder of combat, if you are wielding a two-handed weapon you deal an additional D4 damage. You shift your stance slightly, focusing on a two-handed, specialized combat style."},
+                {name: "Unbound Fury (Prime Combat)", desc: "Cost: 5 / Range: 0 / Standard Action / Defense: Endurance. All targets within the area of effect become Stunned for D4 rounds. You let out a blood-curdling roar, confusing and freezing in place all your enemies."},
+                {name: "Unyielding (Prime Combat)", desc: "Cost: 5 / Self / Standard Action. Gain 3D4+1 temporary Health. The extra Health gained this way disappears at the end of combat. Gritting your teeth, you double down on your determination to come out of this fight on top."},
+                {name: "Summon Two-Handed Weapon (Non-combat)", desc: "Cost: Requires spending 100A. Summons a two-handed weapon, its appearance determined by the summoner. This weapon grants you a Weapon Strike Ability that deals 3D6 Arcane damage. Once summoned for the first time, you can make the weapon appear or disappear at will. Can only be wielded by its summoner. A weapon conjured from the astral plane, aether solidified into an instrument of death."}
+            ]
+        },
+        "Restoration": {
+            description: "A beacon of hope and healing, dedicated to preserving life and bolstering allies through the power of holy energies.",
+            abilities: [
+                {name: "Bless (Prime Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action. Increase a target's Endurance by +20 and Agility by +10 for D4+2 rounds. A blinding glow appears from within the target's chest, only to disappear seconds later."},
+                {name: "Castigate (Combat)", desc: "Cost: 3 / Range: 0-2 / Standard Action / Defense: Tenacity. Deal D6 Radiant damage to a target. A blinding thunder of holy energy strikes your target."},
+                {name: "Cleanse Body (Combat)", desc: "Cost: 3 / Range: 0-2 / Standard Action. Removes any one condition from the target. A burst of cleansing energy lights up within your target."},
+                {name: "Consecrate Ground (Prime Combat)", desc: "Cost: 10 / Range: 0 / Standard Action. At the start of your turn, all opponents in the same Combat Zone suffer 1 Radiant damage, and allies recover 1 Health. This effect lasts until the end of combat. You burst into holy flames, creating an area of burning retribution and salvation around you."},
+                {name: "Divine Shield (Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action. Grants a target +3 Protection until your next turn. You envelop your target in a shining halo of holy energy that deflects incoming attacks."},
+                {name: "Fountain of Life (Prime Combat)", desc: "Cost: 8 / Range: 0 / Standard Action. Creates a fountain that allies in the same Zone can interact with to heal D6 Health. Interacting with Fountain of Life has a cost of 6 Aether. Fountain of Life lasts until the end of combat. A column of holy energy falls from above, solidifying into a golden fountain with sparkling water."},
+                {name: "Healing Light (Prime Combat)", desc: "Cost: 3 / Range: 0-2 / Standard Action. Target is healed for 2D6 Health. A pulse of holy energy goes through your target's body, instantly healing their wounds."},
+                {name: "Holy Chains (Prime Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action / Defense: Athletics (Demanding). Target is Restrained. While Restrained, they suffer D6 Radiant damage per round. Chains made of pure aetheric light burst from the ground, wrapping themselves around the target."},
+                {name: "Holy Weapon (Prime Combat)", desc: "Cost: 6 / Self / Standard Action. You summon a weapon of your choice for you to wield that deals D8 Radiant damage. Any instance of Weapon Strike in your Loadout uses this weapon. The weapon lasts until the end of combat. A burst of holy energy solidifies in your hand, creating a terrifying weapon of divine nature."},
+                {name: "Inspire (Prime Combat)", desc: "Cost: 2 / Range: 0-2 / Standard Action. All allies within range receive +20 to their weapon skills until your next turn. A beam of light emerges from you, splitting into several smaller beams that strike your allies with holy energy."},
+                {name: "Life Bolt (Combat)", desc: "Cost: 4 / Range: 0-2 / Standard Action. Target is healed for D6 Health. If the target is undead, it deals Radiant damage instead. Undead targets can defend with their Tenacity. You gather divine energy in your hand, shooting off a beam of bright light."},
+                {name: "Pacify (Prime Combat)", desc: "Cost: 2 / Range: 0-2 / Standard Action / Defense: Tenacity. Target is Dazed for D4 rounds. A crown of holy flames descends upon your target, locking into place above them for the duration of the spell."},
+                {name: "Reverse Punishment (Combat)", desc: "Cost: 3 / Range: 0-2 / Reaction. If the target were to receive a condition, they recover 1 Health instead. With your divine power you pull the negative energy out from the target, turning it into a holy blessing."},
+                {name: "Shelter (Prime Combat)", desc: "Cost: 6 / Range: 0-2 / Standard Action. Target becomes impervious to all damage until your next turn. A cocoon of holy energy envelops your target, safeguarding them from harm."},
+                {name: "Summon Holy Warrior (Non-combat)", desc: "Cost: Requires spending 100A. Summons a being from the astral, a golden warrior with full armor and a large two-handed hammer. The Holy Warrior acts independently of you but obeys all commands, which can be imparted telepathically. In combat, the Holy Warrior is considered as an extra character, rolling for initiative and all. If reduced to 0 Health, the Holy Warrior returns to the astral and must be summoned again. You can \"absorb\" the Holy Warrior back into your aura (or release it) at will, but only out of combat. Summoning can only be done out of combat as well, and you can only have a single Holy Warrior bound to you. See Holy Warrior (page 258)."}
+            ]
+        },
+        "Shadow": {
+            description: "Masters of stealth, subterfuge, and precision, thriving in the darkness and striking with lethal efficiency.",
+            abilities: [
+                {name: "Backstab (Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If you are Concealed, the attack automatically deals a critical strike. You strike from the shadows, quickly exploiting your target's weaknesses."},
+                {name: "Create Opening (Prime Combat)", desc: "Cost: 5 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If successful, you deal the usual damage and a friendly character can perform a free attack against the same target. You strike with precision and strong momentum, forcing your target into a weak position."},
+                {name: "Expose Weakness (Prime Combat)", desc: "Cost: 4 / Range: 0-1 / Standard Action. Choose a target. All friendly characters attacking your target receive +20 to their attack checks for the next D4+1 rounds. You mark your target's weakpoint with a concentrated burst of shadow energy."},
+                {name: "Graceful Strike (Combat)", desc: "Cost: 6 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If you're Restrained, you free yourself. After attacking, you can move to an adjacent Zone. You twist and jump, releasing yourself from your target's hold and striking at them before moving away."},
+                {name: "Fatal Shot (Prime Combat)", desc: "Cost: 5 / Range: As weapon / Standard Action. You perform a free Weapon Strike. If you start your turn Concealed, the attack cannot be defended against in any way, and it's considered a critical strike. You aim carefully, attacking the second your target reveals a critical opening."},
+                {name: "Focused Evasion (Combat)", desc: "Cost: 3 / Self / Standard Action. Until your next turn, you gain +10 Parry when defending against a chosen target's attacks. You concentrate on the incoming attacks, deftly fending them off."},
+                {name: "Gouge (Prime Combat)", desc: "Cost: 3 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If successful, you deal damage as usual and the target is Blinded for 2 rounds. With a quick strike you damage your victim's eyes, blinding them."},
+                {name: "Hidden Blade (Combat)", desc: "Cost: 4 / Range: 0-1 / Standard Action. Perform an Agility check. If successful, the target receives D6 Piercing damage. You produce a blade out of thin air, quickly throwing it at your target."},
+                {name: "Shadow Jump (Combat)", desc: "Cost: 3 / Range: 0-2 / Standard Action. You instantly teleport to a target's shadow, automatically disengaging from combat. You become Concealed. You melt within your own shadow, silently reappearing within a target shadow."},
+                {name: "Strike from the Shadows (Prime Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If you hit, you deal damage as usual and can make a Stealth check to become Concealed. You emerge from the shadows and strike your opponent, only to disappear back into darkness moments later."},
+                {name: "Terrifying Strike (Prime Combat)", desc: "Cost: 4 / Range: 0 / Standard Action. You perform a free Weapon Strike with a melee weapon. If successful and the target fails a Tenacity check, they become Frightened (20). You strike viciously and savagely, filling your victim's heart with pure terror."},
+                {name: "Toxic Nova (Prime Combat)", desc: "Cost: 6 / Range: 0 / Standard Action / Defense: Endurance. All targets within range become Poisoned (2). A cloud of toxins manifests around you, invisible but deadly."},
+                {name: "Vanish (Prime Combat)", desc: "Cost: 5 / Self / Standard Action. You become Concealed. Your next attack deals an additional D6 Piercing damage. Your own shadow grows and envelops you, making you disappear a moment later."},
+                {name: "Controlled Fall (Non-combat)", desc: "When falling, you instead float down harmlessly. An ethereal shadow cloak envelops you, slowing your fall."},
+                {name: "Shadow's Blessing (Non-combat)", desc: "Increase your Luck by +5. This effect lasts for 2 hours and cannot stack with itself. You feel a dark presence approving of your actions, a light immaterial touch on your shoulder strangely reassuring you."}
+            ]
+        }
+    };
+
+    let character = {
+        name: "", appearance: "", traitHead: "", traitBody: "", traitColor: "",
+        health: 0, aether: 10, abilityPool: 20, luck: 0, 
+        gear: [], 
+        allocatedSkills: {},
+        profWeapon: "", profArmor: "",
+        hearts: [], abilities: [], path: ""
+    };
+
+    window.toggleAppearance = function() {
+        const val = document.getElementById("char-appearance").value;
+        const unusualDiv = document.getElementById("unusual-appearance");
+        if (val.includes("Unusual")) {
+            unusualDiv.style.display = "block";
+            if (!character.traitHead) window.rollAppearance();
+        } else {
+            unusualDiv.style.display = "none";
+            character.traitHead = "";
+            character.traitBody = "";
+            character.traitColor = "";
+        }
+    };
+    
+    window.rollAppearance = function() {
+        character.traitHead = traitHeadOptions[Math.floor(Math.random() * 10)];
+        character.traitBody = traitBodyOptions[Math.floor(Math.random() * 10)];
+        character.traitColor = traitColorOptions[Math.floor(Math.random() * 10)];
+        
+        document.getElementById("disp-trait-head").innerText = character.traitHead;
+        document.getElementById("disp-trait-body").innerText = character.traitBody;
+        document.getElementById("disp-trait-color").innerText = character.traitColor;
+    };
+
+    window.rollHealth = function() {
+        const d1 = Math.floor(Math.random() * 6) + 1;
+        const d2 = Math.floor(Math.random() * 6) + 1;
+        character.health = d1 + d2 + 15;
+        document.getElementById("health-val").innerText = `${character.health} (Rolled ${d1}+${d2} + 15)`;
+        document.getElementById("btn-health").disabled = true;
+        document.getElementById("btn-next-2").disabled = false;
+        updateTracker();
+    };
+
+    window.validateWeaponSkills = function() {
+        const s60 = document.getElementById("w-skill-60").value;
+        const s40 = document.getElementById("w-skill-40").value;
+        const err = document.getElementById("w-skill-err");
+        const btn = document.getElementById("btn-next-3");
+        
+        if(s60 && s40 && s60 === s40) {
+            err.style.display = "block";
+            btn.disabled = true;
+        } else if (s60 && s40) {
+            err.style.display = "none";
+            btn.disabled = false;
+        } else {
+            btn.disabled = true;
+        }
+    };
+
+    function getSkillLabel(skill) {
+        let base = baseSkills[skill];
+        return base > 0 ? `${skill} (Base: ${base})` : skill;
+    }
+
+    function populateSelects(selectIds) {
+        let availableSkills = nonWeaponSkillsList.filter(s => !usedNWSkills.includes(s));
+        selectIds.forEach(id => {
+            let select = document.getElementById(id);
+            select.innerHTML = '<option value="">--Select Skill--</option>';
+            availableSkills.forEach(skill => {
+                select.innerHTML += `<option value="${skill}">${getSkillLabel(skill)}</option>`;
+            });
+        });
+    }
+
+    function checkUnique(selectIds) {
+        let vals = selectIds.map(id => document.getElementById(id).value);
+        if (vals.includes("")) return false;
+        let uniqueVals = new Set(vals);
+        return uniqueVals.size === vals.length; 
+    }
+
+    window.val41 = function() {
+        document.getElementById("btn-4-1").disabled = !checkUnique(['nw-40-1', 'nw-40-2']);
+    };
+    window.go42 = function() {
+        let s1 = document.getElementById('nw-40-1').value;
+        let s2 = document.getElementById('nw-40-2').value;
+        usedNWSkills.push(s1, s2);
+        character.allocatedSkills[s1] = (character.allocatedSkills[s1] || 0) + 40;
+        character.allocatedSkills[s2] = (character.allocatedSkills[s2] || 0) + 40;
+        
+        document.getElementById("step-4-1").style.display = "none";
+        document.getElementById("step-4-2").style.display = "block";
+        populateSelects(['nw-30-1', 'nw-30-2', 'nw-30-3']);
+    };
+
+    window.val42 = function() {
+        document.getElementById("btn-4-2").disabled = !checkUnique(['nw-30-1', 'nw-30-2', 'nw-30-3']);
+    };
+    window.go43 = function() {
+        let ids = ['nw-30-1', 'nw-30-2', 'nw-30-3'];
+        ids.forEach(id => {
+            let val = document.getElementById(id).value;
+            usedNWSkills.push(val);
+            character.allocatedSkills[val] = (character.allocatedSkills[val] || 0) + 30;
+        });
+        
+        document.getElementById("step-4-2").style.display = "none";
+        document.getElementById("step-4-3").style.display = "block";
+        populateSelects(['nw-15-1', 'nw-15-2', 'nw-15-3', 'nw-15-4']);
+    };
+
+    window.val43 = function() {
+        document.getElementById("btn-4-3").disabled = !checkUnique(['nw-15-1', 'nw-15-2', 'nw-15-3', 'nw-15-4']);
+    };
+    window.go44 = function() {
+        let ids = ['nw-15-1', 'nw-15-2', 'nw-15-3', 'nw-15-4'];
+        ids.forEach(id => {
+            let val = document.getElementById(id).value;
+            usedNWSkills.push(val);
+            character.allocatedSkills[val] = (character.allocatedSkills[val] || 0) + 15;
+        });
+        
+        document.getElementById("step-4-3").style.display = "none";
+        document.getElementById("step-4-4").style.display = "block";
+        populateSelects(['nw-10-1', 'nw-10-2', 'nw-10-3', 'nw-10-4']);
+    };
+
+    window.val44 = function() {
+        document.getElementById("btn-4-4").disabled = !checkUnique(['nw-10-1', 'nw-10-2', 'nw-10-3', 'nw-10-4']);
+    };
+    window.go45 = function() {
+        let ids = ['nw-10-1', 'nw-10-2', 'nw-10-3', 'nw-10-4'];
+        ids.forEach(id => {
+            let val = document.getElementById(id).value;
+            usedNWSkills.push(val);
+            character.allocatedSkills[val] = (character.allocatedSkills[val] || 0) + 10;
+        });
+        
+        document.getElementById("step-4-4").style.display = "none";
+        document.getElementById("step-4-5").style.display = "block";
+    };
+
+    window.val45 = function() {
+        let w = document.getElementById("prof-weapon").value;
+        let a = document.getElementById("prof-armor").value;
+        document.getElementById("btn-next-4").disabled = !(w && a);
+    };
+
+    function setupHearts() {
+        const container = document.getElementById("hearts-container");
+        let html = "";
+        for(let key in heartsData) {
+            html += `
+                <div class="ability-card">
+                    <input type="checkbox" id="heart-${key}" class="heart-chk" value="${key}" onchange="window.validateHearts()">
+                    <label for="heart-${key}">${key} Heart</label>
+                    <div class="ability-desc">${heartsData[key].description}</div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    window.validateHearts = function() {
+        const chks = document.querySelectorAll(".heart-chk:checked");
+        document.getElementById("btn-next-5").disabled = (chks.length !== 2);
+        
+        const allChks = document.querySelectorAll(".heart-chk");
+        allChks.forEach(c => {
+            c.disabled = (!c.checked && chks.length >= 2);
+        });
+    };
+
+    function setupAbilities() {
+        character.hearts = Array.from(document.querySelectorAll(".heart-chk:checked")).map(c => c.value);
+        const container = document.getElementById("abilities-container");
+        let html = "";
+        
+        character.hearts.forEach(h => {
+            html += `<h3>${h} Heart Abilities</h3>`;
+            heartsData[h].abilities.forEach((ab, i) => {
+                html += `
+                    <div class="ability-card">
+                        <input type="checkbox" id="ab-${h}-${i}" class="ab-chk" value="${ab.name}" onchange="window.validateAbilities()">
+                        <label for="ab-${h}-${i}"><strong>${ab.name}</strong></label>
+                        <div class="ability-desc">${ab.desc}</div>
+                    </div>
+                `;
+            });
+        });
+        container.innerHTML = html;
+    }
+
+    window.validateAbilities = function() {
+        const chks = document.querySelectorAll(".ab-chk:checked");
+        document.getElementById("ab-counts").innerText = `Abilities selected: ${chks.length} / 6`;
+        document.getElementById("btn-next-6").disabled = (chks.length !== 6);
+
+        const allChks = document.querySelectorAll(".ab-chk");
+        allChks.forEach(c => {
+            c.disabled = (!c.checked && chks.length >= 6);
+        });
+    };
+
+    window.nextStep = function(current) {
+        try {
+            if(current === 1) {
+                character.name = document.getElementById("char-name").value || "Unknown Stranger";
+                character.appearance = document.getElementById("char-appearance").value;
+                document.getElementById("tracker").style.display = "flex";
+                updateTracker();
+            }
+            if(current === 2) {
+                const weaponChoice = document.getElementById("char-weapon").value;
+                const wStats = weaponStats[weaponChoice];
+                
+                character.gear.push(`Plain Tunic (Heavy Clothing) [Protection: D3] [Traits: None]`);
+                character.gear.push(`2x Potion of Minor Healing`);
+                character.gear.push(`${weaponChoice} [Damage: ${wStats.damage}] [Traits: ${wStats.traits}]`);
+                
+                if (["Crossbow", "Longbow", "Shortbow", "Sling"].includes(weaponChoice)) {
+                    character.gear.push("Quiver/Pouch with UD8 ammo");
+                }
+            }
+            if(current === 3) {
+                let w60 = document.getElementById("w-skill-60").value;
+                let w40 = document.getElementById("w-skill-40").value;
+                character.allocatedSkills[w60] = (character.allocatedSkills[w60] || 0) + 60;
+                character.allocatedSkills[w40] = (character.allocatedSkills[w40] || 0) + 40;
+                
+                populateSelects(['nw-40-1', 'nw-40-2']);
+            }
+            if(current === 4) {
+                const profW = document.getElementById("prof-weapon").value;
+                const profA = document.getElementById("prof-armor").value;
+                
+                const wS = weaponStats[profW];
+                const aS = armorStats[profA];
+                
+                character.profWeapon = `${profW} [Damage: ${wS.damage}] [Traits: ${wS.traits}]`;
+                character.profArmor = `${profA} [Protection: ${aS.protection}] [Traits: ${aS.traits}]`;
+                
+                setupHearts();
+            }
+            if(current === 5) {
+                setupAbilities();
+            }
+            if(current === 6) {
+                character.abilities = Array.from(document.querySelectorAll(".ab-chk:checked")).map(c => {
+                    for(let heart of character.hearts) {
+                        const abilityData = heartsData[heart].abilities.find(a => a.name === c.value);
+                        if(abilityData) return abilityData;
+                    }
+                });
+            }
+            if(current === 7) {
+                character.path = document.getElementById("char-path").value;
+                buildFinalSheet();
+            }
+
+            document.getElementById(`step-${current}`).classList.remove("active");
+            document.getElementById(`step-${current+1}`).classList.add("active");
+            window.scrollTo(0,0);
+        } catch (error) {
+            console.error("Error progressing to next step: ", error);
+            alert("Something went wrong! Please check the developer console for details.");
+        }
+    };
+
+    function updateTracker() {
+        document.getElementById("track-name").innerText = character.name;
+        document.getElementById("track-health").innerText = character.health || "-";
+    }
+
+    function buildFinalSheet() {
+        let html = `
+            <h2>${character.name}</h2>
+            <p><strong>Appearance:</strong> ${character.appearance}</p>
+        `;
+        if(character.appearance.includes("Unusual")) {
+            html += `<ul><li>Head: ${character.traitHead}</li><li>Body: ${character.traitBody}</li><li>Color: ${character.traitColor}</li></ul>`;
+        }
+
+        // Calculate final skill totals: Base + Allocated
+        let finalSkills = {};
+        for(let key in baseSkills) {
+            let base = baseSkills[key];
+            let allocated = character.allocatedSkills[key] || 0;
+            if(base > 0 || allocated > 0) {
+                finalSkills[key] = base + allocated;
+            }
+        }
+
+        html += `
+            <div class="flex-row">
+                <div class="flex-col card">
+                    <h3>Base Stats</h3>
+                    <p><strong>Health:</strong> ${character.health}</p>
+                    <p><strong>Aether:</strong> 10</p>
+                    <p><strong>Ability Pool:</strong> 20</p>
+                    <p><strong>Luck:</strong> +0</p>
+                    <p><strong>Path:</strong> ${character.path}</p>
+                </div>
+                <div class="flex-col card">
+                    <h3>Gear & Proficiencies</h3>
+                    <ul>${character.gear.map(g => `<li>${g}</li>`).join('')}</ul>
+                    <p><strong>Weapon Prof:</strong> ${character.profWeapon}</p>
+                    <p><strong>Armor Prof:</strong> ${character.profArmor}</p>
+                </div>
+            </div>
+            
+            <div class="flex-row">
+                <div class="flex-col card">
+                    <h3>Skills Score (Base + Assigned)</h3>
+                    <ul>${Object.entries(finalSkills).map(([k,v]) => `<li><strong>${k}:</strong> ${v}</li>`).join('')}</ul>
+                </div>
+                <div class="flex-col card">
+                    <h3>Hearts & Abilities</h3>
+                    <p><strong>Assimilated Hearts:</strong> ${character.hearts.join(', ')}</p>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        ${character.abilities.map(a => `
+                            <div class="ability-card" style="margin-bottom:0;">
+                                <strong>${a.name}</strong>
+                                <div class="ability-desc">${a.desc}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+            <p style="text-align:center; color:var(--text-muted); margin-top:20px;">Welcome to Kaethor. May your Heart stay strong.</p>
+        `;
+        document.getElementById("final-sheet").innerHTML = html;
+        document.getElementById("tracker").style.display = "none";
+    }
+});
+</script>
+
+</body>
+</html>
